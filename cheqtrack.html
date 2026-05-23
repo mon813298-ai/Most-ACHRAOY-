@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1923">
+<meta name="description" content="تطبيق تتبع الشيكات والكمبيالات">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ChèqTrack">
+<title>ChèqTrack — تتبع الشيكات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f14;
+    --surface: #111820;
+    --surface2: #1a2332;
+    --surface3: #1f2d3d;
+    --accent: #00d4aa;
+    --accent2: #0099ff;
+    --danger: #ff4757;
+    --warning: #ffa502;
+    --success: #2ed573;
+    --text: #e8f0fe;
+    --text2: #8899aa;
+    --text3: #556677;
+    --border: #1e2d3d;
+    --glow: 0 0 20px rgba(0,212,170,0.15);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* TOP GLOW */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    right: -100px;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(0,212,170,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app { position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(180deg, rgba(17,24,32,0.98) 0%, rgba(17,24,32,0.90) 100%);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 15px rgba(0,212,170,0.3);
+  }
+
+  .logo-text {
+    font-size: 20px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* NOTIFICATION BELL */
+  .notif-btn {
+    position: relative;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s;
+  }
+
+  .notif-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .notif-badge {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    background: var(--danger);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .add-btn {
+    background: linear-gradient(135deg, var(--accent), #00b894);
+    color: #0a0f14;
+    border: none;
+    padding: 0 18px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 15px rgba(0,212,170,0.25);
+  }
+
+  .add-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,170,0.35); }
+  .add-btn:active { transform: translateY(0); }
+
+  /* MAIN LAYOUT */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  /* STATS CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  @media (min-width: 600px) {
+    .stats-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .stat-card:nth-child(1) { animation-delay: 0.05s; }
+  .stat-card:nth-child(2) { animation-delay: 0.10s; }
+  .stat-card:nth-child(3) { animation-delay: 0.15s; }
+  .stat-card:nth-child(4) { animation-delay: 0.20s; }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    opacity: 0.08;
+    transform: translate(20px, -20px);
+  }
+
+  .stat-card.blue::before { background: var(--accent2); }
+  .stat-card.green::before { background: var(--success); }
+  .stat-card.orange::before { background: var(--warning); }
+  .stat-card.red::before { background: var(--danger); }
+
+  .stat-card:hover { border-color: var(--surface3); }
+
+  .stat-icon { font-size: 22px; margin-bottom: 10px; }
+  .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 900;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .stat-card.blue .stat-value { color: var(--accent2); }
+  .stat-card.green .stat-value { color: var(--success); }
+  .stat-card.orange .stat-value { color: var(--warning); }
+  .stat-card.red .stat-value { color: var(--danger); }
+
+  /* ALERTS SECTION */
+  .alerts-section {
+    margin-bottom: 24px;
+    animation: fadeUp 0.4s ease 0.25s both;
+  }
+
+  .alert-item {
+    background: linear-gradient(135deg, rgba(255,165,2,0.08), rgba(255,165,2,0.03));
+    border: 1px solid rgba(255,165,2,0.25);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .alert-item.danger {
+    background: linear-gradient(135deg, rgba(255,71,87,0.08), rgba(255,71,87,0.03));
+    border-color: rgba(255,71,87,0.25);
+  }
+
+  .alert-item:hover { transform: translateX(-3px); }
+
+  .alert-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--warning);
+    flex-shrink: 0;
+    box-shadow: 0 0 8px var(--warning);
+    animation: pulse 2s infinite;
+  }
+
+  .alert-item.danger .alert-dot {
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+
+  .alert-text { flex: 1; font-size: 14px; }
+  .alert-text strong { color: var(--text); }
+  .alert-text span { color: var(--text2); font-size: 13px; }
+  .alert-amount {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--warning);
+  }
+
+  .alert-item.danger .alert-amount { color: var(--danger); }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    animation: fadeUp 0.4s ease 0.3s both;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* FILTERS */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    animation: fadeUp 0.4s ease 0.35s both;
+  }
+
+  .filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    background: rgba(0,212,170,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* SEARCH */
+  .search-box {
+    position: relative;
+    margin-bottom: 16px;
+    animation: fadeUp 0.4s ease 0.4s both;
+  }
+
+  .search-box input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 44px 12px 16px;
+    border-radius: var(--radius);
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--text3); }
+
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    font-size: 16px;
+    pointer-events: none;
+  }
+
+  /* CHEQUE CARDS */
+  .cheques-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .cheque-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .cheque-card::before {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 3px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  .cheque-card.pending::before { background: var(--accent2); }
+  .cheque-card.soon::before { background: var(--warning); }
+  .cheque-card.today::before { background: var(--danger); }
+  .cheque-card.collected::before { background: var(--success); }
+  .cheque-card.returned::before { background: var(--text3); }
+
+  .cheque-card:hover {
+    border-color: var(--surface3);
+    transform: translateX(-3px);
+    background: var(--surface2);
+  }
+
+  .cheque-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .cheque-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .type-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    background: rgba(0,153,255,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(0,153,255,0.2);
+  }
+
+  .type-badge.kambila {
+    background: rgba(155,89,182,0.12);
+    color: #9b59b6;
+    border-color: rgba(155,89,182,0.2);
+  }
+
+  .cheque-amount {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .cheque-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .meta-item span { font-size: 14px; }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 10px;
+  }
+
+  .status-pill.pending { background: rgba(0,153,255,0.1); color: var(--accent2); }
+  .status-pill.soon { background: rgba(255,165,2,0.1); color: var(--warning); }
+  .status-pill.today { background: rgba(255,71,87,0.1); color: var(--danger); animation: pulse 1.5s infinite; }
+  .status-pill.collected { background: rgba(46,213,115,0.1); color: var(--success); }
+  .status-pill.returned { background: rgba(85,102,119,0.1); color: var(--text3); }
+
+  .direction-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+
+  .direction-badge.incoming {
+    background: rgba(46,213,115,0.1);
+    color: var(--success);
+    border: 1px solid rgba(46,213,115,0.2);
+  }
+
+  .direction-badge.outgoing {
+    background: rgba(255,71,87,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,71,87,0.2);
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text2);
+  }
+
+  .empty-icon { font-size: 50px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .empty-sub { font-size: 14px; color: var(--text3); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  @media (min-width: 600px) {
+    .modal-overlay { align-items: center; }
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 24px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(40px);
+    transition: transform 0.3s;
+  }
+
+  @media (min-width: 600px) {
+    .modal { border-radius: var(--radius); transform: scale(0.95); }
+    .modal-overlay.open .modal { transform: scale(1); }
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .modal-title { font-size: 18px; font-weight: 700; }
+
+  .modal-close {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 13px;
+    color: var(--text2);
+    font-weight: 600;
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text3); }
+
+  select option { background: var(--surface2); }
+
+  textarea { resize: vertical; min-height: 70px; }
+
+  .radio-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  .radio-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+    color: var(--text2);
+  }
+
+  .radio-option input { display: none; }
+
+  .radio-option.selected-incoming {
+    background: rgba(46,213,115,0.1);
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .radio-option.selected-outgoing {
+    background: rgba(255,71,87,0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn-save {
+    flex: 1;
+    background: linear-gradient(135deg, var(--accent), #00b894);
+    color: #0a0f14;
+    border: none;
+    padding: 13px;
+    border-radius: var(--radius-sm);
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 15px rgba(0,212,170,0.25);
+  }
+
+  .btn-save:hover { transform: translateY(-1px); }
+
+  .btn-cancel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 13px 20px;
+    border-radius: var(--radius-sm);
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-cancel:hover { border-color: var(--text2); color: var(--text); }
+
+  /* DETAIL MODAL */
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  .btn-status {
+    flex: 1;
+    padding: 11px;
+    border-radius: var(--radius-sm);
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.2s;
+    min-width: 100px;
+  }
+
+  .btn-collected {
+    background: rgba(46,213,115,0.1);
+    border-color: var(--success);
+    color: var(--success);
+  }
+  .btn-collected:hover { background: var(--success); color: #0a0f14; }
+
+  .btn-returned {
+    background: rgba(255,71,87,0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-returned:hover { background: var(--danger); color: white; }
+
+  .btn-delete {
+    background: rgba(85,102,119,0.1);
+    border-color: var(--text3);
+    color: var(--text3);
+  }
+  .btn-delete:hover { background: var(--danger); border-color: var(--danger); color: white; }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .detail-row:last-of-type { border-bottom: none; }
+  .detail-row .label { color: var(--text2); }
+  .detail-row .value { font-weight: 600; color: var(--text); }
+
+  /* NOTIF PANEL */
+  .notif-panel {
+    position: fixed;
+    top: 70px;
+    left: 16px;
+    right: 16px;
+    max-width: 400px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    z-index: 150;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    overflow: hidden;
+    transform: translateY(-10px) scale(0.97);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+  }
+
+  @media (min-width: 600px) {
+    .notif-panel { left: auto; right: 20px; }
+  }
+
+  .notif-panel.open {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .notif-panel-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .notif-list { max-height: 320px; overflow-y: auto; }
+
+  .notif-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .notif-item:hover { background: var(--surface2); }
+  .notif-item:last-child { border-bottom: none; }
+
+  .notif-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  .notif-content { flex: 1; }
+  .notif-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .notif-sub { font-size: 12px; color: var(--text2); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(17,24,32,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 12px;
+    z-index: 100;
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    color: var(--text3);
+    font-size: 11px;
+  }
+
+  .nav-item.active { color: var(--accent); }
+  .nav-item .nav-icon { font-size: 20px; }
+
+  main { padding-bottom: 80px; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🗒️</div>
+        <div class="logo-text">ChèqTrack</div>
+      </div>
+      <div class="header-actions">
+        <button class="notif-btn" id="notifBtn">
+          🔔
+          <span class="notif-badge" id="notifBadge">0</span>
+        </button>
+        <button class="add-btn" id="openAddBtn">
+          <span>＋</span> إضافة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIF PANEL -->
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-panel-header">
+      <span>🔔 الإشعارات</span>
+      <span id="notifCount" style="color:var(--accent);font-family:'IBM Plex Mono',monospace;">0</span>
+    </div>
+    <div class="notif-list" id="notifList"></div>
+  </div>
+
+  <main>
+    <!-- TAB: DASHBOARD -->
+    <div class="tab-content active" id="tab-home">
+
+      <!-- STATS -->
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <!-- ALERTS -->
+      <div class="alerts-section" id="alertsSection"></div>
+
+      <!-- LIST -->
+      <div class="section-header">
+        <div class="section-title">جميع الوثائق</div>
+      </div>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">الكل</button>
+        <button class="filter-btn" data-filter="pending">قيد الانتظار</button>
+        <button class="filter-btn" data-filter="soon">قريباً</button>
+        <button class="filter-btn" data-filter="today">اليوم</button>
+        <button class="filter-btn" data-filter="collected">تم التحصيل</button>
+        <button class="filter-btn" data-filter="returned">مرتجع</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="بحث باسم الشخص أو الشركة أو رقم الوثيقة...">
+        <span class="search-icon">🔍</span>
+      </div>
+      <div class="cheques-list" id="chequesList"></div>
+    </div>
+
+    <!-- TAB: CONTACTS -->
+    <div class="tab-content" id="tab-contacts">
+      <div class="section-header">
+        <div class="section-title">جهات الاتصال</div>
+      </div>
+      <div id="contactsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+
+    <!-- TAB: STATS -->
+    <div class="tab-content" id="tab-stats">
+      <div class="section-header">
+        <div class="section-title">الإحصائيات</div>
+      </div>
+      <div id="statsDetails" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" data-tab="home">
+      <span class="nav-icon">🏠</span>
+      <span>الرئيسية</span>
+    </div>
+    <div class="nav-item" data-tab="contacts">
+      <span class="nav-icon">👥</span>
+      <span>جهات الاتصال</span>
+    </div>
+    <div class="nav-item" data-tab="stats">
+      <span class="nav-icon">📊</span>
+      <span>الإحصائيات</span>
+    </div>
+  </nav>
+
+  <!-- ADD/EDIT MODAL -->
+  <div class="modal-overlay" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">إضافة وثيقة جديدة</div>
+        <button class="modal-close" id="closeAddBtn">✕</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>نوع الوثيقة</label>
+          <div class="radio-group" id="typeGroup">
+            <label class="radio-option" id="opt-cheque">
+              <input type="radio" name="docType" value="cheque" checked> 🏦 شيك
+            </label>
+            <label class="radio-option" id="opt-kambila">
+              <input type="radio" name="docType" value="kambila"> 📄 كمبيالة
+            </label>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>الاتجاه</label>
+          <div class="radio-group" id="dirGroup">
+            <label class="radio-option" id="opt-incoming">
+              <input type="radio" name="direction" value="incoming" checked> ↙ وارد (مستلم)
+            </label>
+            <label class="radio-option" id="opt-outgoing">
+              <input type="radio" name="direction" value="outgoing"> ↗ صادر (مُعطى)
+            </label>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>اسم الشخص أو الشركة</label>
+          <input type="text" id="f-name" placeholder="مثال: شركة الأمل، محمد الحسن...">
+        </div>
+        <div class="form-group">
+          <label>المبلغ (درهم)</label>
+          <input type="number" id="f-amount" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>رقم الوثيقة</label>
+          <input type="text" id="f-number" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <label>تاريخ الإصدار</label>
+          <input type="date" id="f-issue">
+        </div>
+        <div class="form-group">
+          <label>تاريخ الاستحقاق</label>
+          <input type="date" id="f-due">
+        </div>
+        <div class="form-group full">
+          <label>البنك</label>
+          <input type="text" id="f-bank" placeholder="اختياري">
+        </div>
+        <div class="form-group full">
+          <label>ملاحظات</label>
+          <textarea id="f-notes" placeholder="أي معلومات إضافية..."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-save" id="saveBtn">حفظ الوثيقة</button>
+        <button class="btn-cancel" id="cancelBtn">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">تفاصيل الوثيقة</div>
+        <button class="modal-close" id="closeDetailBtn">✕</button>
+      </div>
+      <div id="detailContent"></div>
+      <div class="detail-actions" id="detailActions"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========================
+// DATA LAYER
+// ========================
+const STORAGE_KEY = 'cheqtrack_v1';
+
+function loadData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch { return []; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let cheques = loadData();
+let currentFilter = 'all';
+let editingId = null;
+
+// ========================
+// DATE HELPERS
+// ========================
+function today() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function daysUntil(dateStr) {
+  const due = new Date(dateStr);
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  due.setHours(0,0,0,0);
+  return Math.round((due - now) / 86400000);
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const parts = d.split('-');
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function getStatus(c) {
+  if (c.status === 'collected') return 'collected';
+  if (c.status === 'returned') return 'returned';
+  const d = daysUntil(c.dueDate);
+  if (d < 0) return 'overdue';
+  if (d === 0) return 'today';
+  if (d <= 5) return 'soon';
+  return 'pending';
+}
+
+function statusLabel(s) {
+  const map = {
+    pending: '⏳ قيد الانتظار',
+    soon: '⚠️ قريباً',
+    today: '🔴 اليوم',
+    overdue: '❌ متأخر',
+    collected: '✅ تم التحصيل',
+    returned: '↩️ مرتجع'
+  };
+  return map[s] || s;
+}
+
+// ========================
+// STATS
+// ========================
+function renderStats() {
+  const total = cheques.length;
+  const pending = cheques.filter(c => ['pending','soon','today'].includes(getStatus(c)));
+  const totalPending = pending.reduce((s,c) => s + parseFloat(c.amount||0), 0);
+  const alerts = cheques.filter(c => ['soon','today'].includes(getStatus(c)));
+  const collected = cheques.filter(c => getStatus(c) === 'collected').reduce((s,c) => s + parseFloat(c.amount||0), 0);
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card blue">
+      <div class="stat-icon">📋</div>
+      <div class="stat-label">إجمالي الوثائق</div>
+      <div class="stat-value">${total}</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-icon">⏰</div>
+      <div class="stat-label">تنبيهات نشطة</div>
+      <div class="stat-value">${alerts.length}</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">مبالغ معلقة (د.م)</div>
+      <div class="stat-value">${totalPending.toLocaleString('ar-MA')}</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-label">تم تحصيله (د.م)</div>
+      <div class="stat-value">${collected.toLocaleString('ar-MA')}</div>
+    </div>
+  `;
+}
+
+// ========================
+// ALERTS
+// ========================
+function renderAlerts() {
+  const section = document.getElementById('alertsSection');
+  const alerts = cheques.filter(c => ['soon','today','overdue'].includes(getStatus(c)));
+
+  if (alerts.length === 0) {
+    section.innerHTML = '';
+    return;
+  }
+
+  const html = alerts.slice(0, 5).map(c => {
+    const s = getStatus(c);
+    const d = daysUntil(c.dueDate);
+    let msg;
+    if (s === 'today') msg = '🔴 مستحق <strong>اليوم</strong>';
+    else if (s === 'overdue') msg = `❌ متأخر بـ <strong>${Math.abs(d)} يوم</strong>`;
+    else msg = `⚠️ مستحق خلال <strong>${d} أيام</strong> — ${formatDate(c.dueDate)}`;
+
+    return `<div class="alert-item ${s === 'today' || s === 'overdue' ? 'danger' : ''}" onclick="openDetail('${c.id}')">
+      <div class="alert-dot"></div>
+      <div class="alert-text">
+        <div>${msg}</div>
+        <span>${c.name} · ${c.type === 'cheque' ? 'شيك' : 'كمبيالة'} ${c.number ? '#'+c.number : ''}</span>
+      </div>
+      <div class="alert-amount">${parseFloat(c.amount||0).toLocaleString('ar-MA')} د.م</div>
+    </div>`;
+  }).join('');
+
+  section.innerHTML = `
+    <div class="section-header">
+      <div class="section-title">🔔 تنبيهات الاستحقاق</div>
+    </div>
+    ${html}
+  `;
+}
+
+// ========================
+// NOTIFICATIONS
+// ========================
+function updateNotifBadge() {
+  const count = cheques.filter(c => ['soon','today','overdue'].includes(getStatus(c))).length;
+  document.getElementById('notifBadge').textContent = count;
+  document.getElementById('notifCount').textContent = count;
+
+  const list = document.getElementById('notifList');
+  const items = cheques.filter(c => ['soon','today','overdue'].includes(getStatus(c)));
+
+  if (items.length === 0) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px;">لا توجد إشعارات</div>';
+    return;
+  }
+
+  list.innerHTML = items.map(c => {
+    const s = getStatus(c);
+    const d = daysUntil(c.dueDate);
+    let icon = s === 'today' ? '🔴' : s === 'overdue' ? '❌' : '⚠️';
+    let sub = s === 'today' ? 'مستحق اليوم' : s === 'overdue' ? `متأخر ${Math.abs(d)} يوم` : `خلال ${d} أيام`;
+    return `<div class="notif-item" onclick="openDetail('${c.id}');closeNotifPanel()">
+      <div class="notif-icon">${icon}</div>
+      <div class="notif-content">
+        <div class="notif-title">${c.name} — ${parseFloat(c.amount||0).toLocaleString('ar-MA')} د.م</div>
+        <div class="notif-sub">${sub} · ${formatDate(c.dueDate)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ========================
+// CHEQUES LIST
+// ========================
+function renderList() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = cheques.filter(c => {
+    const s = getStatus(c);
+    const matchFilter = currentFilter === 'all' ||
+      (currentFilter === 'pending' && s === 'pending') ||
+      (currentFilter === 'soon' && s === 'soon') ||
+      (currentFilter === 'today' && (s === 'today' || s === 'overdue')) ||
+      (currentFilter === 'collected' && s === 'collected') ||
+      (currentFilter === 'returned' && s === 'returned');
+
+    const matchSearch = !search ||
+      c.name.toLowerCase().includes(search) ||
+      (c.number || '').toLowerCase().includes(search) ||
+      (c.bank || '').toLowerCase().includes(search);
+
+    return matchFilter && matchSearch;
+  });
+
+  // Sort: urgent first
+  filtered.sort((a, b) => {
+    const order = { today: 0, overdue: 0, soon: 1, pending: 2, collected: 3, returned: 4 };
+    const sa = getStatus(a), sb = getStatus(b);
+    if (order[sa] !== order[sb]) return order[sa] - order[sb];
+    return new Date(a.dueDate) - new Date(b.dueDate);
+  });
+
+  const container = document.getElementById('chequesList');
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <div class="empty-title">لا توجد وثائق</div>
+        <div class="empty-sub">اضغط على "إضافة" لتسجيل شيك أو كمبيالة</div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((c, i) => {
+    const s = getStatus(c);
+    const d = daysUntil(c.dueDate);
+    let daysText = '';
+    if (s === 'today') daysText = 'مستحق اليوم!';
+    else if (s === 'overdue') daysText = `متأخر ${Math.abs(d)} يوم`;
+    else if (s === 'soon') daysText = `${d} أيام متبقية`;
+    else if (s === 'pending') daysText = `${d} يوم`;
+    else daysText = formatDate(c.dueDate);
+
+    return `<div class="cheque-card ${s}" style="animation-delay:${i*0.04}s" onclick="openDetail('${c.id}')">
+      <div class="cheque-top">
+        <div class="cheque-name">
+          ${c.name}
+          <span class="type-badge ${c.type === 'kambila' ? 'kambila' : ''}">${c.type === 'cheque' ? 'شيك' : 'كمبيالة'}</span>
+          <span class="direction-badge ${c.direction}">${c.direction === 'incoming' ? '↙ وارد' : '↗ صادر'}</span>
+        </div>
+        <div class="cheque-amount">${parseFloat(c.amount||0).toLocaleString('ar-MA')} <small style="font-size:11px;color:var(--text2)">د.م</small></div>
+      </div>
+      <div class="cheque-meta">
+        <div class="meta-item"><span>📅</span> ${formatDate(c.dueDate)}</div>
+        ${c.bank ? `<div class="meta-item"><span>🏦</span> ${c.bank}</div>` : ''}
+        ${c.number ? `<div class="meta-item"><span>#</span> ${c.number}</div>` : ''}
+        <div class="meta-item"><span class="status-pill ${s}">${statusLabel(s)}</span></div>
+        ${s !== 'collected' && s !== 'returned' ? `<div class="meta-item" style="color:${s==='today'||s==='overdue'?'var(--danger)':s==='soon'?'var(--warning)':'var(--text3)'}">⏱ ${daysText}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ========================
+// DETAIL MODAL
+// ========================
+function openDetail(id) {
+  const c = cheques.find(x => x.id === id);
+  if (!c) return;
+  const s = getStatus(c);
+  const d = daysUntil(c.dueDate);
+
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-row"><span class="label">الاسم / الشركة</span><span class="value">${c.name}</span></div>
+    <div class="detail-row"><span class="label">نوع الوثيقة</span><span class="value">${c.type === 'cheque' ? '🏦 شيك' : '📄 كمبيالة'}</span></div>
+    <div class="detail-row"><span class="label">الاتجاه</span><span class="value">${c.direction === 'incoming' ? '↙ وارد (مستلم)' : '↗ صادر (مُعطى)'}</span></div>
+    <div class="detail-row"><span class="label">المبلغ</span><span class="value" style="color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:18px">${parseFloat(c.amount||0).toLocaleString('ar-MA')} د.م</span></div>
+    <div class="detail-row"><span class="label">تاريخ الإصدار</span><span class="value">${formatDate(c.issueDate)}</span></div>
+    <div class="detail-row"><span class="label">تاريخ الاستحقاق</span><span class="value">${formatDate(c.dueDate)}</span></div>
+    ${c.bank ? `<div class="detail-row"><span class="label">البنك</span><span class="value">${c.bank}</span></div>` : ''}
+    ${c.number ? `<div class="detail-row"><span class="label">رقم الوثيقة</span><span class="value">${c.number}</span></div>` : ''}
+    <div class="detail-row"><span class="label">الحالة</span><span class="value"><span class="status-pill ${s}">${statusLabel(s)}</span></span></div>
+    ${s !== 'collected' && s !== 'returned' ? `<div class="detail-row"><span class="label">المتبقي</span><span class="value" style="color:${s==='today'||s==='overdue'?'var(--danger)':s==='soon'?'var(--warning)':'var(--text2)'}">${s==='today'?'مستحق اليوم':s==='overdue'?'متأخر '+Math.abs(d)+' يوم':d+' يوم'}</span></div>` : ''}
+    ${c.notes ? `<div class="detail-row"><span class="label">ملاحظات</span><span class="value">${c.notes}</span></div>` : ''}
+  `;
+
+  const actions = document.getElementById('detailActions');
+  let btns = '';
+  if (s !== 'collected') btns += `<button class="btn-status btn-collected" onclick="setStatus('${id}','collected')">✅ تم التحصيل</button>`;
+  if (s !== 'returned') btns += `<button class="btn-status btn-returned" onclick="setStatus('${id}','returned')">↩️ مرتجع</button>`;
+  btns += `<button class="btn-status" style="background:rgba(0,153,255,0.1);border-color:var(--accent2);color:var(--accent2)" onclick="editCheque('${id}')">✏️ تعديل</button>`;
+  btns += `<button class="btn-status btn-delete" onclick="deleteCheque('${id}')">🗑️ حذف</button>`;
+  actions.innerHTML = btns;
+
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function setStatus(id, status) {
+  const c = cheques.find(x => x.id === id);
+  if (c) {
+    c.status = status;
+    saveData(cheques);
+    renderAll();
+    document.getElementById('detailModal').classList.remove('open');
+  }
+}
+
+function deleteCheque(id) {
+  if (!confirm('هل تريد حذف هذه الوثيقة؟')) return;
+  cheques = cheques.filter(x => x.id !== id);
+  saveData(cheques);
+  renderAll();
+  document.getElementById('detailModal').classList.remove('open');
+}
+
+function editCheque(id) {
+  document.getElementById('detailModal').classList.remove('open');
+  const c = cheques.find(x => x.id === id);
+  if (!c) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'تعديل الوثيقة';
+  document.querySelector(`input[name="docType"][value="${c.type}"]`).checked = true;
+  document.querySelector(`input[name="direction"][value="${c.direction}"]`).checked = true;
+  document.getElementById('f-name').value = c.name;
+  document.getElementById('f-amount').value = c.amount;
+  document.getElementById('f-number').value = c.number || '';
+  document.getElementById('f-issue').value = c.issueDate || '';
+  document.getElementById('f-due').value = c.dueDate;
+  document.getElementById('f-bank').value = c.bank || '';
+  document.getElementById('f-notes').value = c.notes || '';
+  updateRadioStyles();
+  document.getElementById('addModal').classList.add('open');
+}
+
+// ========================
+// ADD / EDIT FORM
+// ========================
+function updateRadioStyles() {
+  const type = document.querySelector('input[name="docType"]:checked')?.value;
+  const dir = document.querySelector('input[name="direction"]:checked')?.value;
+  document.getElementById('opt-cheque').className = `radio-option ${type === 'cheque' ? 'selected-incoming' : ''}`;
+  document.getElementById('opt-kambila').className = `radio-option ${type === 'kambila' ? 'selected-incoming' : ''}`;
+  document.getElementById('opt-incoming').className = `radio-option ${dir === 'incoming' ? 'selected-incoming' : ''}`;
+  document.getElementById('opt-outgoing').className = `radio-option ${dir === 'outgoing' ? 'selected-outgoing' : ''}`;
+}
+
+document.querySelectorAll('input[name="docType"], input[name="direction"]').forEach(r => {
+  r.addEventListener('change', updateRadioStyles);
+});
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const name = document.getElementById('f-name').value.trim();
+  const amount = document.getElementById('f-amount').value;
+  const due = document.getElementById('f-due').value;
+
+  if (!name || !amount || !due) {
+    alert('يرجى ملء الحقول الإلزامية: الاسم، المبلغ، تاريخ الاستحقاق');
+    return;
+  }
+
+  const entry = {
+    id: editingId || Date.now().toString(36) + Math.random().toString(36).slice(2),
+    type: document.querySelector('input[name="docType"]:checked').value,
+    direction: document.querySelector('input[name="direction"]:checked').value,
+    name,
+    amount: parseFloat(amount),
+    number: document.getElementById('f-number').value.trim(),
+    issueDate: document.getElementById('f-issue').value,
+    dueDate: due,
+    bank: document.getElementById('f-bank').value.trim(),
+    notes: document.getElementById('f-notes').value.trim(),
+    status: 'active',
+    createdAt: editingId ? cheques.find(c => c.id === editingId)?.createdAt : new Date().toISOString()
+  };
+
+  if (editingId) {
+    const idx = cheques.findIndex(c => c.id === editingId);
+    cheques[idx] = entry;
+  } else {
+    cheques.unshift(entry);
+  }
+
+  saveData(cheques);
+  renderAll();
+  closeAddModal();
+});
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'إضافة وثيقة جديدة';
+  ['f-name','f-amount','f-number','f-issue','f-due','f-bank','f-notes'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.querySelector('input[name="docType"][value="cheque"]').checked = true;
+  document.querySelector('input[name="direction"][value="incoming"]').checked = true;
+  updateRadioStyles();
+}
+
+// ========================
+// CONTACTS TAB
+// ========================
+function renderContacts() {
+  const contactMap = {};
+  cheques.forEach(c => {
+    if (!contactMap[c.name]) contactMap[c.name] = [];
+    contactMap[c.name].push(c);
+  });
+
+  const container = document.getElementById('contactsList');
+  const names = Object.keys(contactMap);
+
+  if (names.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">لا توجد جهات اتصال</div><div class="empty-sub">ستظهر هنا بعد إضافة وثائق</div></div>`;
+    return;
+  }
+
+  container.innerHTML = names.map(name => {
+    const items = contactMap[name];
+    const total = items.reduce((s,c) => s + parseFloat(c.amount||0), 0);
+    const pending = items.filter(c => ['pending','soon','today','overdue'].includes(getStatus(c))).length;
+    return `<div class="cheque-card pending" style="cursor:default">
+      <div class="cheque-top">
+        <div class="cheque-name" style="font-size:17px">👤 ${name}</div>
+        <div class="cheque-amount">${total.toLocaleString('ar-MA')} <small style="font-size:11px;color:var(--text2)">د.م</small></div>
+      </div>
+      <div class="cheque-meta">
+        <div class="meta-item">📋 ${items.length} وثيقة</div>
+        ${pending ? `<div class="meta-item" style="color:var(--warning)">⏳ ${pending} معلقة</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ========================
+// STATS TAB
+// ========================
+function renderStatsTab() {
+  const incoming = cheques.filter(c => c.direction === 'incoming');
+  const outgoing = cheques.filter(c => c.direction === 'outgoing');
+  const totalIn = incoming.reduce((s,c) => s + parseFloat(c.amount||0), 0);
+  const totalOut = outgoing.reduce((s,c) => s + parseFloat(c.amount||0), 0);
+  const overdue = cheques.filter(c => getStatus(c) === 'overdue');
+
+  document.getElementById('statsDetails').innerHTML = `
+    <div class="cheque-card pending" style="cursor:default">
+      <div class="cheque-top">
+        <div style="font-size:15px;font-weight:700">↙ الشيكات الواردة</div>
+        <div class="cheque-amount">${totalIn.toLocaleString('ar-MA')} <small style="font-size:11px;color:var(--text2)">د.م</small></div>
+      </div>
+      <div class="cheque-meta">
+        <div class="meta-item">📋 ${incoming.length} وثيقة</div>
+        <div class="meta-item" style="color:var(--success)">✅ ${incoming.filter(c=>getStatus(c)==='collected').length} محصلة</div>
+      </div>
+    </div>
+    <div class="cheque-card soon" style="cursor:default">
+      <div class="cheque-top">
+        <div style="font-size:15px;font-weight:700">↗ الشيكات الصادرة</div>
+        <div class="cheque-amount">${totalOut.toLocaleString('ar-MA')} <small style="font-size:11px;color:var(--text2)">د.م</small></div>
+      </div>
+      <div class="cheque-meta">
+        <div class="meta-item">📋 ${outgoing.length} وثيقة</div>
+        <div class="meta-item" style="color:var(--success)">✅ ${outgoing.filter(c=>getStatus(c)==='collected').length} مدفوعة</div>
+      </div>
+    </div>
+    ${overdue.length > 0 ? `
+    <div class="cheque-card today" style="cursor:default">
+      <div class="cheque-top">
+        <div style="font-size:15px;font-weight:700">❌ الوثائق المتأخرة</div>
+        <div class="cheque-amount" style="color:var(--danger)">${overdue.reduce((s,c)=>s+parseFloat(c.amount||0),0).toLocaleString('ar-MA')} <small style="font-size:11px">د.م</small></div>
+      </div>
+      <div class="cheque-meta">
+        <div class="meta-item">📋 ${overdue.length} وثيقة</div>
+      </div>
+    </div>` : ''}
+    <div class="cheque-card collected" style="cursor:default">
+      <div class="cheque-top">
+        <div style="font-size:15px;font-weight:700">📊 الإجمالي</div>
+        <div class="cheque-amount" style="color:var(--accent)">${cheques.reduce((s,c)=>s+parseFloat(c.amount||0),0).toLocaleString('ar-MA')} <small style="font-size:11px;color:var(--text2)">د.م</small></div>
+      </div>
+      <div class="cheque-meta">
+        <div class="meta-item">📋 ${cheques.length} وثيقة إجمالاً</div>
+        <div class="meta-item" style="color:var(--success)">✅ ${cheques.filter(c=>getStatus(c)==='collected').length} محصلة</div>
+        <div class="meta-item" style="color:var(--text3)">↩️ ${cheques.filter(c=>getStatus(c)==='returned').length} مرتجعة</div>
+      </div>
+    </div>
+  `;
+}
+
+// ========================
+// RENDER ALL
+// ========================
+function renderAll() {
+  renderStats();
+  renderAlerts();
+  renderList();
+  renderContacts();
+  renderStatsTab();
+  updateNotifBadge();
+}
+
+// ========================
+// EVENTS
+// ========================
+document.getElementById('openAddBtn').addEventListener('click', () => {
+  updateRadioStyles();
+  document.getElementById('addModal').classList.add('open');
+});
+
+document.getElementById('closeAddBtn').addEventListener('click', closeAddModal);
+document.getElementById('cancelBtn').addEventListener('click', closeAddModal);
+document.getElementById('closeDetailBtn').addEventListener('click', () => {
+  document.getElementById('detailModal').classList.remove('open');
+});
+
+document.getElementById('addModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('addModal')) closeAddModal();
+});
+
+document.getElementById('detailModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('detailModal'))
+    document.getElementById('detailModal').classList.remove('open');
+});
+
+// NOTIF PANEL
+document.getElementById('notifBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('notifPanel').classList.toggle('open');
+});
+
+function closeNotifPanel() {
+  document.getElementById('notifPanel').classList.remove('open');
+}
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('notifPanel').contains(e.target) &&
+      !document.getElementById('notifBtn').contains(e.target)) {
+    closeNotifPanel();
+  }
+});
+
+// FILTERS
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderList();
+  });
+});
+
+// SEARCH
+document.getElementById('searchInput').addEventListener('input', renderList);
+
+// BOTTOM NAV
+document.querySelectorAll('.nav-item').forEach(nav => {
+  nav.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    nav.classList.add('active');
+    document.getElementById('tab-' + nav.dataset.tab).classList.add('active');
+  });
+});
+
+// ========================
+// SAMPLE DATA (if empty)
+// ========================
+if (cheques.length === 0) {
+  const now = new Date();
+  const fmt = (d) => d.toISOString().split('T')[0];
+  const add = (days) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + days);
+    return fmt(d);
+  };
+
+  cheques = [
+    { id: '1', type: 'cheque', direction: 'incoming', name: 'شركة النور للتجارة', amount: 15000, number: 'CH-001', issueDate: add(-30), dueDate: add(3), bank: 'CIH', notes: '', status: 'active', createdAt: new Date().toISOString() },
+    { id: '2', type: 'kambila', direction: 'incoming', name: 'محمد العلوي', amount: 8500, number: 'K-045', issueDate: add(-15), dueDate: add(0), bank: 'Attijariwafa', notes: 'دفعة أولى', status: 'active', createdAt: new Date().toISOString() },
+    { id: '3', type: 'cheque', direction: 'outgoing', name: 'مورد الأقمشة الحسن', amount: 22000, number: 'CH-002', issueDate: add(-10), dueDate: add(18), bank: 'BMCE', notes: '', status: 'active', createdAt: new Date().toISOString() },
+    { id: '4', type: 'cheque', direction: 'incoming', name: 'زبون: رشيد بنعلي', amount: 5000, number: 'CH-003', issueDate: add(-45), dueDate: add(-3), bank: 'BP', notes: 'تسوية قديمة', status: 'active', createdAt: new Date().toISOString() },
+    { id: '5', type: 'cheque', direction: 'incoming', name: 'شركة الأطلس', amount: 31000, number: 'CH-004', issueDate: add(-60), dueDate: add(-20), bank: 'CIH', notes: '', status: 'collected', createdAt: new Date().toISOString() },
+    { id: '6', type: 'kambila', direction: 'outgoing', name: 'المورد الجهوي', amount: 12000, number: 'K-012', issueDate: add(-5), dueDate: add(45), bank: 'Attijariwafa', notes: '', status: 'active', createdAt: new Date().toISOString() },
+  ];
+  saveData(cheques);
+}
+
+// ========================
+// INIT
+// ========================
+updateRadioStyles();
+renderAll();
+</script>
+</body>
+</html>
